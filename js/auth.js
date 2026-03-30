@@ -1,18 +1,20 @@
 // Sistema de Autenticação InfoTech
 
-// Credenciais padrão (em produção, isso viria de um backend)
+// Credenciais padrão
 const DEFAULT_USERS = [
     { username: 'admin', password: 'admin123', name: 'Administrador', role: 'admin' },
     { username: 'vendedor', password: 'venda123', name: 'Vendedor', role: 'user' }
 ];
 
+// Detecta se está na raiz ou na pasta pages
+const isRoot = !window.location.pathname.includes('/pages/');
+const BASE_PATH = isRoot ? '' : '../';
+
 // Inicialização
 document.addEventListener('DOMContentLoaded', function() {
-    // Se estiver na página de login
     if (document.getElementById('loginForm')) {
         initLogin();
     } else {
-        // Verifica autenticação em outras páginas
         checkAuth();
     }
 });
@@ -30,16 +32,13 @@ function initLogin() {
         const rememberMe = document.getElementById('rememberMe').checked;
         const btn = form.querySelector('.btn-login');
         
-        // Estado de loading
         btn.classList.add('loading');
         btn.innerHTML = 'Entrando...';
         
-        // Simula delay de autenticação
         setTimeout(() => {
             const user = authenticate(username, password);
             
             if (user) {
-                // Login bem-sucedido
                 const sessionData = {
                     username: user.username,
                     name: user.name,
@@ -53,31 +52,21 @@ function initLogin() {
                     sessionStorage.setItem('infotech_session', JSON.stringify(sessionData));
                 }
                 
-                // Redireciona para dashboard
-                window.location.href = 'index.html';
+                // Redireciona para o dashboard na pasta pages
+                window.location.href = 'pages/dash.html';
             } else {
-                // Login falhou
                 errorDiv.style.display = 'flex';
                 btn.classList.remove('loading');
                 btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Entrar';
                 
-                // Limpa senha
                 document.getElementById('password').value = '';
                 document.getElementById('password').focus();
                 
-                // Esconde erro após 3 segundos
                 setTimeout(() => {
                     errorDiv.style.display = 'none';
                 }, 3000);
             }
         }, 800);
-    });
-    
-    // Enter nos campos
-    document.getElementById('username').addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') {
-            document.getElementById('password').focus();
-        }
     });
 }
 
@@ -88,27 +77,23 @@ function authenticate(username, password) {
     );
 }
 
-// Verifica se usuário está logado
+// Verifica autenticação
 function checkAuth() {
     const session = localStorage.getItem('infotech_session') || 
                    sessionStorage.getItem('infotech_session');
     
     if (!session) {
-        // Não está logado, redireciona para login
-        window.location.href = 'login.html';
+        // Redireciona para login na raiz
+        window.location.href = '../index.html';
         return;
     }
     
-    // Parse session data
     const userData = JSON.parse(session);
-    
-    // Atualiza UI com dados do usuário
     updateUserInterface(userData);
 }
 
-// Atualiza interface com dados do usuário
+// Atualiza interface
 function updateUserInterface(userData) {
-    // Atualiza nome do usuário na sidebar se existir
     const userNameElements = document.querySelectorAll('.user-info span');
     userNameElements.forEach(el => {
         if (el.textContent === 'Admin' && userData.name) {
@@ -116,7 +101,6 @@ function updateUserInterface(userData) {
         }
     });
     
-    // Adiciona botão de logout se não existir
     const sidebar = document.querySelector('.sidebar');
     if (sidebar && !document.getElementById('logoutBtn')) {
         const logoutDiv = document.createElement('div');
@@ -136,10 +120,10 @@ function updateUserInterface(userData) {
 function logout() {
     localStorage.removeItem('infotech_session');
     sessionStorage.removeItem('infotech_session');
-    window.location.href = 'login.html';
+    window.location.href = '../index.html';
 }
 
-// Toggle visibilidade da senha
+// Toggle senha
 function togglePassword() {
     const passwordInput = document.getElementById('password');
     const eyeIcon = document.getElementById('eyeIcon');
@@ -155,7 +139,7 @@ function togglePassword() {
     }
 }
 
-// Verifica se sessão expirou (opcional - 8 horas)
+// Verifica expiração
 function checkSessionExpiry() {
     const session = localStorage.getItem('infotech_session') || 
                    sessionStorage.getItem('infotech_session');
@@ -172,5 +156,4 @@ function checkSessionExpiry() {
     }
 }
 
-// Verifica expiração a cada 30 minutos
 setInterval(checkSessionExpiry, 30 * 60 * 1000);
